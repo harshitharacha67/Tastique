@@ -27,12 +27,9 @@ Tastique is a full-stack food ordering web app with an interactive 3D menu. You 
 | Payments | Razorpay (optional) |
 | Build tool | Vite |
 
-## Run Locally
+## Try It Online
 
-   https://tastique.vercel.app
-
-
-This starts the frontend and the API together, and opens the app in your browser.
+https://tastique.vercel.app
 
 ### Online payments (optional)
 
