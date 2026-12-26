@@ -1,28 +1,80 @@
-Tastique is a modern, immersive 3D food delivery platform designed to make online food ordering more exciting, interactive, and convenient. Discover delicious cuisines, explore restaurant menus, and enjoy a seamless food ordering experience through an elegant and visually engaging interface.
-✨ Key Features
-- 🍕 Explore Food: Browse a wide variety of delicious dishes.
-- 🥗 Veg & Non-Veg Categories: Discover meals based on your preferences.
-- 🛒 Smart Cart: Add, remove, and manage food items easily.
-- 🔍 Search & Discover: Find your favourite dishes quickly.
-- 📱 Responsive Design: Enjoy a smooth experience across devices.
-- 🎨 Immersive 3D UI: Modern visuals, animations, and interactive elements.
-- 📦 Order Management: Place orders and manage order details.
-- 👨‍🍳 Restaurant Experience: Explore menus and discover new flavours.
-🛠️ Tech Stack
-- Frontend: React.js, JavaScript, HTML5, CSS3
-- Build Tool: Vite
-- Backend: Node.js
-- Data Storage: JSON-based storage
-- Development Tools: VS Code, Git, GitHub
-🚀 Live Website
-Explore Tastique here:
-https://tastique.vercel.app
-💻 Run Locally
-1. Clone the repository: git clone YOUR_GITHUB_REPOSITORY_URL
-2. Navigate to the project: cd react-food-app
-3. Install dependencies: npm install
-4. Start the development server: npm run dev
-🎯 Project Goal
-To transform traditional online food ordering into an engaging digital experience by combining modern web technologies, interactive design, and user-friendly functionality.
-👩‍💻 Developed With Passion
-Tastique – Where Every Bite Begins with an Experience!      should I just give credits to wikipedia here?? will it fix the error?
+# Tastique
+
+Tastique is a full-stack food ordering web app with an interactive 3D menu. You can explore dishes from different cuisines, see their ingredients in animated 3D scenes, and place an order.
+
+**Live site:** https://tastique.vercel.app
+
+## Features
+
+- **3D dish pages:** scroll-based animations show each dish and its ingredients
+- **Menu search and filters:** search by dish, or filter by diet, cuisine and course
+- **User accounts:** sign up and log in, with salted and hashed passwords
+- **Cart and checkout:** saved addresses, delivery instructions and downloadable receipts
+- **Coupons and pricing:** discounts, tax and delivery fees are calculated on the server
+- **Payments:** cash on delivery, with optional Razorpay support for online payments
+- **Reviews:** star ratings, comments, photo uploads and a report option
+- **Loyalty points:** earned on every confirmed order
+- **Responsive design:** works on phones and desktops, and supports reduced-motion settings
+
+## Tech Stack
+
+| Area | Technologies |
+|---|---|
+| Frontend | React, JavaScript, HTML, CSS |
+| 3D and animation | Three.js, GSAP ScrollTrigger, Lenis |
+| Backend | Node.js, Express |
+| Storage | JSON file |
+| Payments | Razorpay (optional) |
+| Build tool | Vite |
+
+## Run Locally
+
+   https://tastique.vercel.app
+
+
+This starts the frontend and the API together, and opens the app in your browser.
+
+### Online payments (optional)
+
+Cash on delivery works without any setup. To enable Razorpay, set these environment variables before starting the server:
+
+```
+RAZORPAY_KEY_ID=your_key_id
+RAZORPAY_KEY_SECRET=your_key_secret
+```
+
+Never commit real keys to GitHub.
+
+## Project Structure
+
+```
+Tastique/
+├── server/index.js    # Express API
+├── src/
+│   ├── App.jsx        # Main app, dish pages, reviews and checkout
+│   ├── home.jsx       # 3D home page
+│   ├── Veg.jsx        # Vegetarian dishes
+│   ├── Nonveg.jsx     # Non-vegetarian dishes
+│   └── Aboutus.jsx    # About page
+├── scripts/           # Dish photo checker
+└── public/            # Static files
+```
+
+## Known Limitations
+
+- Data is stored in a JSON file, so it is suitable for a demo but not for production.
+- Some dish photos load from Wikimedia at runtime and may occasionally be slow or unavailable.
+
+## Future Improvements
+
+- Move data storage to MongoDB
+- Add order history and live order tracking
+
+## Credits
+
+Dish and ingredient photos come from [Wikipedia](https://www.wikipedia.org) and [Wikimedia Commons](https://commons.wikimedia.org). Each photo belongs to its creator and is used under its own licence.
+
+## Author
+
+**Harshitha Racha**
+GitHub: [@harshitharacha67](https://github.com/harshitharacha67)
