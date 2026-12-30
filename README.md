@@ -29,7 +29,7 @@ Tastique is a full-stack food ordering web app with an interactive 3D menu. You 
 | Backend | Node.js, Express |
 | Storage | MongoDB, or a JSON file on your own computer |
 | Payments | UPI QR code, Razorpay (optional) |
-| Email and texts | Nodemailer (SMTP), Twilio |
+| Email and texts | EmailJS, Twilio |
 | Location | Browser location, OpenStreetMap Nominatim |
 | Build tool | Vite |
 
@@ -53,7 +53,10 @@ Everything except these works without setup. Copy `.env.example` to `.env`, fill
 | `MONGODB_URI` | The database. Required on Vercel, optional on your own computer |
 | `UPI_ID` | UPI payments |
 | `ADMIN_KEY` | The staff page at `/#staff` |
-| `SMTP_USER`, `SMTP_PASS` | Sign-up codes, order emails and contact emails (for Gmail, use an app password) |
+| `EMAILJS_SERVICE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY` | EmailJS, needed for every email |
+| `EMAILJS_ORDER_TEMPLATE` | Order confirmation emails |
+| `EMAILJS_MESSAGE_TEMPLATE` | Sign-up codes and contact emails |
+| `CONTACT_EMAIL` | The inbox for contact messages |
 | `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM` | Order texts |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Card and online payments |
 

@@ -6,7 +6,7 @@ import { emailOn, sendEmail, orderMessages } from './orderEmail.js'
 import { menu, quote } from '../src/pricing.js'
 import { STAGES } from '../src/orders.js'
 
-const { RAZORPAY_KEY_ID: key, RAZORPAY_KEY_SECRET: secret, UPI_ID = '', ADMIN_KEY, SMTP_USER } = process.env
+const { RAZORPAY_KEY_ID: key, RAZORPAY_KEY_SECRET: secret, UPI_ID = '', ADMIN_KEY, CONTACT_EMAIL } = process.env
 const app = express()
 app.set('trust proxy', 1)
 app.use(express.json({ limit: '1mb' }))
@@ -92,7 +92,7 @@ app.post('/api/contact', route(async (req, res) => {
   if (!c.name || !isEmail(c.email) || c.message.length < 5) throw Stop('Enter your name, a valid email and a message.')
   await limit('contact:' + req.ip, 5)
   await db.add('contacts', c)
-  if (emailOn) await sendEmail(SMTP_USER, 'Tastique message from ' + c.name, `${c.message}\n\n${c.name}\n${c.email}`)
+  if (CONTACT_EMAIL) await sendEmail(CONTACT_EMAIL, 'Tastique message from ' + c.name, `${c.message}\n\n${c.name}\n${c.email}`)
   res.json({ ok: true })
 }))
 
