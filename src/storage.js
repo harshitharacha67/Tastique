@@ -1,0 +1,4 @@
+// Values kept in this browser
+export const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
+export const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
+export const forget = k => localStorage.removeItem(k)

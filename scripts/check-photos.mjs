@@ -1,8 +1,6 @@
 // Finds a photo for every dish, saves public/photos.json and builds public/photo-check.html
 import fs from 'node:fs'
-import { buildSync } from 'esbuild'
-buildSync({ stdin: { contents: "export {vegItems} from './src/Veg.jsx'; export {nonVegItems} from './src/Nonveg.jsx'", resolveDir: '.' }, bundle: true, format: 'esm', jsx: 'automatic', packages: 'external', outfile: 'scripts/.catalog.mjs' })
-const { vegItems, nonVegItems } = await import('./.catalog.mjs')
+import { all } from '../src/menu.js'
 const overrides = JSON.parse(fs.readFileSync('public/photo-overrides.json'))
 const wait = ms => new Promise(r => setTimeout(r, ms))
 
@@ -18,7 +16,7 @@ const article = async t => (await get('en.wikipedia.org', { titles: t, redirects
 const commons = async t => (await get('commons.wikimedia.org', { generator: 'search', gsrnamespace: 6, gsrlimit: 1, gsrsearch: 'filetype:bitmap ' + t, prop: 'imageinfo', iiprop: 'url', iiurlwidth: 960 }))?.imageinfo?.[0]?.thumburl
 
 const photos = {}, missing = [], cards = []
-for (const d of [...vegItems, ...nonVegItems]) {
+for (const d of all) {
   const plain = d.name.replace(/ \(.*\)/, '')
   const src = overrides[d.name] || (d.wiki !== 'Pepperoni pizza' && await article(d.wiki)) || await commons(plain) || await commons(d.wiki.replace(/ \(.*\)/, ''))
   if (src) photos[d.wiki] = src

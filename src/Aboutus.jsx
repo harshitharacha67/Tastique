@@ -1,4 +1,6 @@
-export default function Aboutus({ Photo, children }) {
+import { Photo } from './MenuPage.jsx'
+
+export default function Aboutus({ children }) {
   return <section className="page about">
     <h2>Ten kitchens, one table.</h2>
     <p>Tastique brings Italian, Chinese, Continental, Indian, Japanese, American, Mexican, Korean, Vietnamese and French cooking to one menu. Open any dish to see what goes into it.</p>

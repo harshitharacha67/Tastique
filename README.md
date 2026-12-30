@@ -14,7 +14,7 @@ Tastique is a full-stack food ordering web app with an interactive 3D menu. You 
 - **Order messages:** confirmation by email and text
 - **Contact form:** messages are saved and emailed to the restaurant
 - **Staff page:** see orders and messages at `/#staff`, and move each order to its next step
-- **Coupons and pricing:** discounts, tax and delivery fees are calculated on the server
+- **Coupons and happy hour:** six codes, one of them live from 4 pm to 7 pm (change it in `src/offer.js`). Discounts, tax and delivery fees are calculated on the server
 - **Payments:** cash on delivery, UPI by QR code, and optional Razorpay support
 - **Reviews:** star ratings, comments, photo uploads and a report option
 - **Loyalty points:** earned on every confirmed order
@@ -24,10 +24,10 @@ Tastique is a full-stack food ordering web app with an interactive 3D menu. You 
 
 | Area | Technologies |
 |---|---|
-| Frontend | React, JavaScript, HTML, CSS |
+| Frontend | React, Redux Toolkit, Bootstrap, JavaScript, HTML, CSS |
 | 3D and animation | Three.js, GSAP ScrollTrigger, Lenis |
 | Backend | Node.js, Express |
-| Storage | JSON file |
+| Storage | MongoDB, or a JSON file on your own computer |
 | Payments | UPI QR code, Razorpay (optional) |
 | Email and texts | Nodemailer (SMTP), Twilio |
 | Location | Browser location, OpenStreetMap Nominatim |
@@ -50,11 +50,18 @@ Everything except these works without setup. Copy `.env.example` to `.env`, fill
 
 | Setting | Turns on |
 |---|---|
+| `MONGODB_URI` | The database. Required on Vercel, optional on your own computer |
 | `UPI_ID` | UPI payments |
 | `ADMIN_KEY` | The staff page at `/#staff` |
 | `SMTP_USER`, `SMTP_PASS` | Sign-up codes, order emails and contact emails (for Gmail, use an app password) |
 | `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM` | Order texts |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Card and online payments |
+
+### On Vercel
+
+1. Create a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) with a database user, and allow access from anywhere (`0.0.0.0/0`), because Vercel's addresses change.
+2. In Vercel, open the project, then Settings, then Environment Variables. Add `MONGODB_URI` and any other settings from the table.
+3. Redeploy. `/api/health` shows `"database":true` once the setting is there.
 
 Never commit `.env` or real keys to GitHub.
 
@@ -62,33 +69,41 @@ Never commit `.env` or real keys to GitHub.
 
 ```
 Tastique/
+├── api/index.js           # Runs the API on Vercel
 ├── server/
-│   ├── index.js       # Express API
-│   └── notify.js      # Emails and texts
+│   ├── index.js           # Runs the API on your own computer
+│   ├── app.js             # Accounts, orders, reviews and staff
+│   ├── db.js              # MongoDB or JSON file storage
+│   └── orderEmail.js      # Emails and texts
 ├── src/
-│   ├── App.jsx        # Main app, dish pages and reviews
-│   ├── Account.jsx    # Sign up, log in, email code and contact form
-│   ├── Checkout.jsx   # Delivery details, coupons and payment
-│   ├── Orders.jsx     # My orders, tracking and staff page
-│   ├── api.jsx        # API requests and pop-up messages
-│   ├── home.jsx       # 3D home page
-│   ├── Veg.jsx        # Vegetarian dishes
-│   ├── Nonveg.jsx     # Non-vegetarian dishes
-│   └── Aboutus.jsx    # About page
-├── scripts/           # Dish photo checker
-└── public/            # Static files
+│   ├── App.jsx            # Header, footer and pages
+│   ├── home.jsx           # 3D home page
+│   ├── DishPage.jsx       # 3D dish page
+│   ├── menu.js            # Every dish
+│   ├── MenuPage.jsx       # Search, filters and dish cards
+│   ├── Veg, Nonveg, Desserts, Drinks (.jsx)
+│   ├── AuthContext.jsx    # Who is logged in
+│   ├── AuthPage.jsx       # Log in, sign up and email code
+│   ├── Cart.jsx           # Cart panel and checkout
+│   ├── CartSlice.js, store.js      # Cart data (Redux)
+│   ├── pricing.js, offer.js        # Prices, coupons and happy hour
+│   ├── payment.js, UpiPayment.jsx  # Payment methods
+│   ├── location.jsx, LocationService.js
+│   ├── OrderPlaced.jsx, celebrate.js
+│   ├── Orders.jsx, Track.jsx, orders.js
+│   ├── Staff.jsx          # Staff page
+│   └── ...                # Contact, about, reviews, pop-ups
+├── scripts/               # Dish photo checker
+└── public/                # Static files
 ```
 
 ## Known Limitations
 
-- Data is stored in a JSON file, so it is suitable for a demo but not for production.
 - UPI payments are not checked automatically. Staff compare the reference number with their UPI app before confirming the order.
-- The API needs a Node server that stays on and can write files.
 - Some dish photos load from Wikimedia at runtime and may occasionally be slow or unavailable.
 
 ## Future Improvements
 
-- Move data storage to MongoDB
 - Check UPI payments automatically
 
 ## Credits
