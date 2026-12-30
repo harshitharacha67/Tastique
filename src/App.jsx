@@ -7,11 +7,14 @@ import Home, { photoTex, makeTable } from './home.jsx'
 import Veg, { vegItems } from './Veg.jsx'
 import Nonveg, { nonVegItems } from './Nonveg.jsx'
 import Aboutus from './Aboutus.jsx'
+import Checkout from './Checkout.jsx'
+import { Auth, ConfirmEmail, Contact } from './Account.jsx'
+import { MyOrders, Staff, Track } from './Orders.jsx'
+import { api, load, toast, Toast } from './api.jsx'
 
 const all = [...vegItems, ...nonVegItems]
 const diets = { Vegetarian: d => d.veg, Vegan: d => d.vegan, 'Gluten-free': d => d.gf, Seafood: d => d.seafood }
 const Photos = createContext({})
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 
 // Backup: search Wikimedia Commons when Wikipedia has no photo for a title
 const searchOnly = ['Pepperoni pizza']
@@ -54,13 +57,6 @@ function Photo({ title }) {
 }
 
 gsap.registerPlugin(ScrollTrigger)
-const api = async (path, body) => {
-  const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Authorization: load('token', '') }, body: body && JSON.stringify(body) })
-  const data = await r.json().catch(() => ({ error: 'The server is not responding.' }))
-  if (!r.ok) throw Error(data.error)
-  return data
-}
-
 function Story({ d, close, add, children }) {
   const photos = useContext(Photos), box = useRef(), canvas = useRef()
   const [s, setS] = useState(0)
@@ -140,40 +136,6 @@ function Reviews({ name, list, refresh }) {
     <p role="status">{msg}</p></div>
 }
 
-function Checkout({ cart, setCart, user, setUser }) {
-  const [form, setForm] = useState({ address: user?.addresses[0] || '', note: 'Leave at the door', method: 'cod', coupon: '' })
-  const [q, setQ] = useState(null), [msg, setMsg] = useState(''), [done, setDone] = useState(null), [busy, setBusy] = useState(false), [fresh, setFresh] = useState('')
-  const set = k => e => setForm({ ...form, [k]: e.target.value })
-  const price = () => api('quote', { items: cart, coupon: form.coupon }).then(x => { setQ(x); setMsg('') }).catch(x => { setQ(null); setMsg(x.message) })
-  useEffect(() => { if (user && cart.length) price() }, [cart, user])
-  const finish = o => { setDone(o); setCart([]); api('me').then(setUser) }
-  const place = async () => {
-    setBusy(true)
-    try {
-      const { order, key } = await api('order', { items: cart, ...form })
-      if (!key) return finish(order)
-      if (!window.Razorpay) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = 'https://checkout.razorpay.com/v1/checkout.js'; t.onload = ok; t.onerror = no; document.body.append(t) })
-      new window.Razorpay({ key, order_id: order.rzp, name: 'Tastique', handler: r => api('verify', r).then(x => finish(x.order)).catch(x => setMsg(x.message)) }).open()
-    } catch (x) { setMsg(x.message || 'Payment could not start.') } finally { setBusy(false) }
-  }
-  const invoice = () => {
-    const text = ['Tastique receipt ' + done.id, done.date, done.address, '', ...done.lines.map(l => `${l.qty} x ${l.name}  Rs ${l.qty * l.price}`), '', `Subtotal ${done.sub}`, `Discount ${done.discount}`, `Tax ${done.tax}`, `Delivery ${done.delivery}`, `Total Rs ${done.total}`, done.method === 'cod' ? 'Pay on delivery' : 'Paid online'].join('\n')
-    const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([text])); link.download = done.id + '.txt'; link.click()
-  }
-  if (!user) return <div className="auth"><h2>Log in to check out</h2><a className="btn" href="#login">Log in</a></div>
-  if (done) return <div className="auth"><h2>Order confirmed</h2><p>{done.id}, total ₹{done.total}</p><button className="btn" onClick={invoice}>Download receipt</button></div>
-  if (!cart.length) return <div className="auth"><h2>Your cart is empty</h2><a className="btn" href="#menu">See the menu</a></div>
-  return <div className="auth"><h2>Checkout</h2>
-    <select value={form.address} onChange={set('address')} aria-label="Delivery address"><option value="">Select an address</option>{user.addresses.map((x, i) => <option key={i}>{x}</option>)}</select>
-    <input placeholder="New address" value={fresh} onChange={e => setFresh(e.target.value)} />
-    <button onClick={() => api('address', { address: fresh }).then(u => { setUser(u); setForm({ ...form, address: fresh.trim().slice(0, 200) }); setFresh('') }).catch(x => setMsg(x.message))}>Save address</button>
-    <select value={form.note} onChange={set('note')} aria-label="Delivery instructions">{['Leave at the door', 'Ring the bell', 'Call on arrival'].map(x => <option key={x}>{x}</option>)}</select>
-    <select value={form.method} onChange={set('method')} aria-label="Payment method"><option value="cod">Cash on delivery</option><option value="online">UPI or card (Razorpay)</option></select>
-    <input placeholder="Coupon: WELCOME, FESTIVE or BOGO" value={form.coupon} onChange={set('coupon')} /><button onClick={price}>Apply coupon</button>
-    {q && <p>Subtotal ₹{q.sub}<br />Discount −₹{q.discount}<br />Tax ₹{q.tax}<br />Delivery ₹{q.delivery}<br /><b>Total ₹{q.total}</b></p>}
-    <p role="alert">{msg}</p><button className="btn" disabled={busy || !q} onClick={place}>Place order</button></div>
-}
-
 function Card({ d, i, open }) {
   return <button className="card" style={{ '--d': (i % 8) * 60 + 'ms' }} onClick={() => open(d)}
     onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.transform = `perspective(700px) rotateY(${(e.clientX - r.left) / r.width * 8 - 4}deg) rotateX(${4 - (e.clientY - r.top) / r.height * 8}deg)` }}
@@ -182,24 +144,6 @@ function Card({ d, i, open }) {
     <h3>{d.name}</h3><p>{d.desc}</p>
     <footer><span><em className={d.veg ? 'dot' : 'dot red'} />{d.cuisine}</span><b>₹{d.price}</b></footer>
   </button>
-}
-
-function Auth({ signup, done }) {
-  const [err, setErr] = useState('')
-  const submit = e => {
-    e.preventDefault()
-    api(signup ? 'signup' : 'login', Object.fromEntries(new FormData(e.target)))
-      .then(r => { localStorage.setItem('token', JSON.stringify(r.token)); done(r.user) }).catch(x => setErr(x.message))
-  }
-  return <form className="auth" onSubmit={submit}>
-    <h2>{signup ? 'Create your account' : 'Welcome back'}</h2>
-    {signup && <input name="name" placeholder="Your name" required />}
-    <input name="email" type="email" placeholder="Email" required />
-    <input name="password" type="password" placeholder="Password" minLength="6" required />
-    <p role="alert">{err}</p>
-    <button className="btn">{signup ? 'Sign up' : 'Log in'}</button>
-    <a href={signup ? '#login' : '#signup'}>{signup ? 'I already have an account' : 'Create an account'}</a>
-  </form>
 }
 
 let openDish = () => {}
@@ -230,16 +174,18 @@ function Grid({ title, items, courses }) {
 
 export default function App() {
   const photos = usePhotos()
-  const [page, setPage] = useState(location.hash.slice(1) || 'home')
+  const [route, setRoute] = useState(location.hash.slice(1) || 'home')
+  const [page, arg] = route.split('/')
   const [dish, setDish] = useState(null)
   const [cart, setCart] = useState(() => load('cart2', []))
   const [user, setUser] = useState(null)
+  const [config, setConfig] = useState({ upi: '', coupons: {}, stages: [] })
   const [bag, setBag] = useState(false)
   const [reviews, setReviews] = useState([])
   const [liked, setLiked] = useState(() => load('favs', []))
   const refresh = () => api('reviews').then(setReviews).catch(() => {})
   useEffect(() => {
-    refresh(); if (load('token', '')) api('me').then(setUser).catch(() => {})
+    refresh(); api('config').then(setConfig).catch(() => {}); if (load('token', '')) api('me').then(setUser).catch(() => {})
     const lenis = new Lenis(); window.lenis = lenis
     lenis.on('scroll', ScrollTrigger.update)
     const raf = t => lenis.raf(t * 1000); gsap.ticker.add(raf); gsap.ticker.lagSmoothing(0)
@@ -251,8 +197,11 @@ export default function App() {
   toggleFav = n => setLiked(f => f.includes(n) ? f.filter(x => x !== n) : [...f, n])
   const addToCart = d => { setCart(c => c.some(x => x.name === d.name) ? c.map(x => x.name === d.name ? { ...x, qty: Math.min(20, x.qty + 1) } : x) : [...c, { name: d.name, price: d.price, qty: 1 }]); setBag(true) }
   const change = (n, by) => setCart(c => c.map(x => x.name === n ? { ...x, qty: Math.min(20, x.qty + by) } : x).filter(x => x.qty > 0))
+  const clearCart = () => { setCart([]); toast('Cart cleared.') }
+  const logout = () => { api('logout', {}).catch(() => {}); localStorage.removeItem('token'); setUser(null); toast('You are logged out.'); go('home') }
+  const enter = u => { setUser(u); go(u.needsCode ? 'confirm' : cart.length ? 'checkout' : 'home') }
   openDish = setDish
-  useEffect(() => { const f = () => { setPage(location.hash.slice(1) || 'home'); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  useEffect(() => { const f = () => { setRoute(location.hash.slice(1) || 'home'); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { localStorage.setItem('cart2', JSON.stringify(cart)); localStorage.setItem('favs', JSON.stringify(liked)) }, [cart, liked])
   const go = p => { location.hash = p }
 
@@ -262,26 +211,35 @@ export default function App() {
     veg: <Veg Grid={Grid} />,
     nonveg: <Nonveg Grid={Grid} />,
     desserts: <Grid title="Dessert menu" items={all.filter(d => d.course === 'Dessert')} courses={false} />,
+    drinks: <Grid title="Drinks" items={all.filter(d => d.course === 'Drinks')} courses={false} />,
+    contact: <Contact key={user?.email} user={user} />,
+    orders: <MyOrders user={user} config={config} />,
+    track: <Track user={user} id={arg} config={config} />,
+    confirm: <ConfirmEmail user={user} setUser={setUser} />,
+    staff: <Staff config={config} />,
     about: <Aboutus Photo={Photo}><Reviews name="Tastique" list={reviews} refresh={refresh} /></Aboutus>,
     favourites: <section className="page"><h2>Your favourites</h2><div className="grid">{all.filter(d => liked.includes(d.name)).map((d, i) => <div key={d.name}><DishCard d={d} i={i} /><button className="btn" onClick={() => addToCart(d)}>Reorder</button></div>)}</div>{!liked.length && <p>Tap the heart on any dish to save it here.</p>}</section>,
-    checkout: <Checkout key={user?.name} cart={cart} setCart={setCart} user={user} setUser={setUser} />,
-    login: <Auth key="in" done={n => { setUser(n); go('home') }} />,
-    signup: <Auth key="up" signup done={n => { setUser(n); go('home') }} />,
+    checkout: <Checkout key={user?.email} cart={cart} setCart={setCart} clearCart={clearCart} user={user} setUser={setUser} config={config} />,
+    login: <Auth key="in" done={enter} />,
+    signup: <Auth key="up" signup done={enter} />,
   }
-  const links = { home: 'Home', menu: 'Menu', veg: 'Veg', nonveg: 'Non-veg', desserts: 'Desserts', about: 'About us', favourites: 'Favourites' }
+  const links = { home: 'Home', menu: 'Menu', veg: 'Veg', nonveg: 'Non-veg', desserts: 'Desserts', drinks: 'Drinks', favourites: 'Favourites', about: 'About us', contact: 'Contact us' }
 
   return <Photos.Provider value={photos}>
     <header>
       <a className="logo" href="#home">Tastique</a>
       <nav>{Object.entries(links).map(([k, v]) => <a key={k} href={'#' + k} className={page === k ? 'on' : ''}>{v}</a>)}</nav>
-      <div className="row">{user ? <button onClick={() => { localStorage.removeItem('token'); setUser(null) }}>Log out {user.name} ({user.points} pts)</button> : <><a href="#login">Log in</a><a href="#signup">Sign up</a></>}
+      <div className="row">{user ? <><span>{user.name} ({user.points} pts)</span><a href="#orders">My orders</a><button onClick={logout}>Log out</button></> : <><a href="#login">Log in</a><a href="#signup">Sign up</a></>}
         <button onClick={() => setBag(!bag)}>Cart ({cart.reduce((t, x) => t + x.qty, 0)})</button></div>
     </header>
-    <main key={page}>{pages[page] || pages.home}</main>
+    {user?.needsCode && page !== 'confirm' && <p className="notice">Please confirm your email. <a className="link" href="#confirm">Enter the code</a></p>}
+    <main key={route}>{pages[page] || pages.home}</main>
     {bag && <aside data-lenis-prevent><h3>Your cart</h3>
       {cart.map(x => <p key={x.name}>{x.name}<span><button aria-label="Less" onClick={() => change(x.name, -1)}>−</button> {x.qty} <button aria-label="More" onClick={() => change(x.name, 1)}>+</button> ₹{x.price * x.qty} <button onClick={() => change(x.name, -x.qty)}>Remove</button></span></p>)}
-      {cart.length ? <><b>Subtotal ₹{cart.reduce((t, x) => t + x.price * x.qty, 0)}</b><a className="btn" href="#checkout" onClick={() => setBag(false)}>Check out</a></> : <p>Your cart is empty.</p>}
+      {cart.length ? <><b>Subtotal ₹{cart.reduce((t, x) => t + x.price * x.qty, 0)}</b><a className="btn" href="#checkout" onClick={() => setBag(false)}>Check out</a><button onClick={clearCart}>Clear cart</button></> : <p>Your cart is empty.</p>}
       <button onClick={() => setBag(false)}>Close</button></aside>}
+    <footer className="foot"><b className="logo">Tastique</b><nav><a href="#menu">Menu</a><a href="#track">Track order</a><a href="#about">About us</a><a href="#contact">Contact us</a></nav></footer>
+    <Toast />
     {dish && <Story key={dish.name} d={dish} close={() => setDish(null)} add={d => { addToCart(d); setDish(null) }}><Reviews name={dish.name} list={reviews} refresh={refresh} /></Story>}
   </Photos.Provider>
 }
