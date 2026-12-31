@@ -20,7 +20,7 @@ export default function DishPage({ d, close, add, children }) {
     lightScene(renderer, scene, { area: 6 })
     // Dishes without a 3D model yet show their photo on a plate
     const model = hasModel(d.name) && new THREE.Group(); let gone = false
-    if (model) loadDish(d.name).then(m => { if (!gone) { model.add(m); model.scale.setScalar(1.15); shadow.scale.setScalar(1.15 * m.userData.size) } }).catch(() => {})
+    if (model) loadDish(d.name).then(m => { if (!gone) { model.add(m); model.userData.size = m.userData.size } }).catch(() => {})
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.5, 0.3, 160), new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.3 })); plate.position.y = 0.15
     const dishTex = photoTex(); if (photos[d.name]) dishTex.userData.load(photos[d.name])
     const food = new THREE.Mesh(new THREE.CircleGeometry(2.45, 160), new THREE.MeshBasicMaterial({ map: dishTex, transparent: true, toneMapped: false })); food.rotation.x = -PI / 2; food.position.y = 0.32
@@ -42,7 +42,8 @@ export default function DishPage({ d, close, add, children }) {
       cam.position.set(mx * 2, w < h ? 13 : 9, w < h ? 17 : 12); cam.lookAt(0, -0.6, 0)
       table.rotation.y = p * PI * 2
       const spread = cl(0, 1, (p - 0.08) / 0.2), land = cl(0, 1, (p - 0.72) / 0.22)
-      if (model) { table.rotation.y = p * PI * 2; model.rotation.y = Math.sin(p * PI * 2) * 0.9 + mx * 0.5 - table.rotation.y; model.position.y = 0.7 * spread * (1 - land); shadow.material.opacity = 1 - 0.45 * spread * (1 - land) }
+      const fit = w < h ? 0.8 : 1 // smaller on phones, so the ingredients show
+      if (model) { model.scale.setScalar(1.15 * fit); shadow.scale.setScalar(1.15 * fit * (model.userData.size ?? 1)); table.rotation.y = p * PI * 2; model.rotation.y = Math.sin(p * PI * 2) * 0.9 + mx * 0.5 - table.rotation.y; model.position.y = 0.7 * spread * (1 - land); shadow.material.opacity = 1 - 0.45 * spread * (1 - land) }
       food.position.y = 0.32 + 3.4 * spread * (1 - land); food.material.opacity = 1 - 0.8 * spread * (1 - land)
       // Ingredients circle the dish, then settle around it with the front left clear
       const tall = w < h, rx = tall ? 3.2 : 5.3, rz = tall ? 5 : 4.2, big = (tall ? 1.25 : 1.6) * spread + 0.01
