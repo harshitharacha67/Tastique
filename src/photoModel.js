@@ -34,7 +34,7 @@ export function photoModel(s, map, heights) {
     const cap = t => { const w = row(t), c = ((w.l + w.r) / 2 - s.cx) * k, real = (w.r - w.l) / 2 * k, half = t ? Math.max(real, widest * (s.stand ?? 0)) : real, y = (base - w.v) * k; return sheet(48, 1, (u, v) => [c + Math.cos(u * TAU) * half * v * 0.985, y, Math.sin(u * TAU) * half * v * (s.deep ?? 0.95)], uvOf) }
     add(cap(0)); add(cap(1))
     // Keep tall glasses in proportion with the plates
-    const fit = Math.min(1, 1.3 / ((base - rows[0].v) * k)); group.scale.setScalar(fit)
+    const fit = Math.min(1, 1.15 / ((base - rows[0].v) * k)); group.scale.setScalar(fit)
     return group
   }
   if (s.kind === 'pile') { // Loose food, such as fries: its own outline, raised in the middle, on a china plate
