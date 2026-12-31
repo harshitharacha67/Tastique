@@ -20,9 +20,9 @@ export default function DishPage({ d, close, add, children }) {
     lightScene(renderer, scene, { area: 6 })
     // Dishes without a 3D model yet show their photo on a plate
     const model = hasModel(d.name) && new THREE.Group(); let gone = false
-    if (model) loadDish(d.name).then(m => { if (!gone) { model.add(m); model.scale.setScalar(1.15); shadow.scale.setScalar(1.15) } }).catch(() => {})
+    if (model) loadDish(d.name).then(m => { if (!gone) { model.add(m); model.scale.setScalar(1.15); shadow.scale.setScalar(1.15 * m.userData.size) } }).catch(() => {})
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.5, 0.3, 160), new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.3 })); plate.position.y = 0.15
-    const dishTex = photoTex(); if (photos[d.wiki]) dishTex.userData.load(photos[d.wiki])
+    const dishTex = photoTex(); if (photos[d.name]) dishTex.userData.load(photos[d.name])
     const food = new THREE.Mesh(new THREE.CircleGeometry(2.45, 160), new THREE.MeshBasicMaterial({ map: dishTex, transparent: true, toneMapped: false })); food.rotation.x = -PI / 2; food.position.y = 0.32
     table.add(...model ? [model] : [plate, food])
     const parts = d.ing.map(g => {

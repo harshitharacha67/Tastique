@@ -14,7 +14,7 @@ function Card({ d, i, open }) {
   return <button className="dish" style={{ '--d': (i % 8) * 60 + 'ms' }} onClick={() => open(d)}
     onMouseMove={e => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.transform = `perspective(700px) rotateY(${(e.clientX - r.left) / r.width * 8 - 4}deg) rotateX(${4 - (e.clientY - r.top) / r.height * 8}deg)` }}
     onMouseLeave={e => e.currentTarget.style.transform = ''}>
-    <div className="pic"><Photo title={d.wiki} /></div>
+    <div className="pic"><Photo title={d.name} /></div>
     <h3>{d.name}</h3><p>{d.desc}</p>
     <footer><span><em className={d.veg ? 'dot' : 'dot red'} />{d.cuisine}</span><b>{rupees(d.price)}</b></footer>
   </button>

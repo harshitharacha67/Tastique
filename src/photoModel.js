@@ -33,12 +33,32 @@ export function photoModel(s, map, heights) {
     }, uvOf))
     const cap = t => { const w = row(t), c = ((w.l + w.r) / 2 - s.cx) * k, real = (w.r - w.l) / 2 * k, half = t ? Math.max(real, widest * (s.stand ?? 0)) : real, y = (base - w.v) * k; return sheet(48, 1, (u, v) => [c + Math.cos(u * TAU) * half * v * 0.985, y, Math.sin(u * TAU) * half * v * (s.deep ?? 0.95)], uvOf) }
     add(cap(0)); add(cap(1))
+    // Keep tall glasses in proportion with the plates
+    const fit = Math.min(1, 1.3 / ((base - rows[0].v) * k)); group.scale.setScalar(fit)
+    return group
+  }
+  if (s.kind === 'pile') { // Loose food, such as fries: its own outline, raised in the middle, on a china plate
+    const sin = s.angle ?? 0.72, cos = Math.sqrt(1 - sin * sin), k = 1 / s.r, rows = s.edge.map((e, i) => e && [...e, i / (s.edge.length - 1) * s.high]).filter(Boolean)
+    const mx = (Math.min(...rows.map(e => e[0])) + Math.max(...rows.map(e => e[1]))) / 2, my = (rows[0][2] + rows.at(-1)[2]) / 2
+    const inside = (x, z) => { const v = my + z * sin / k, n = rows.findIndex(e => e[2] >= v); return n > 0 && x / k + mx > rows[n][0] && x / k + mx < rows[n][1] }
+    const reach = Array.from({ length: 180 }, (_, i) => { const a = i / 180 * TAU; let r = 0; while (r < 2.2 && inside(Math.cos(a) * r, Math.sin(a) * r)) r += 0.01; return Math.max(0.03, r - 0.015) })
+    // Trim long corners to a rounder heap, then smooth the outline
+    const cap = [...reach].sort((a, b) => a - b)[18] * (s.snug ?? 9), trim = reach.map(e => Math.min(e, cap)), edge = trim.map((_, i) => [-2, -1, 0, 1, 2].reduce((t, n) => t + trim[(i + n + 180) % 180], 0) / 5)
+    const far = Math.max(...edge), fit = 0.8 / far, food = new THREE.Group(), high = s.rise ?? 0.2
+    const uvOf = (x, y, z) => [mx + x / k, 1 - (my + z * sin / k) / s.high]
+    food.add(new THREE.Mesh(sheet(180, 90, (u, v) => {
+      const a = u * TAU, r = edge[Math.round(u * 180) % 180] * v, x = Math.cos(a) * r, z = Math.sin(a) * r, up = 1 - ease(clamp((v - 0.72) / 0.28, 0, 1)), t = (high + (heights(...uvOf(x, 0, z)) - 0.3) * 2 * (s.lift ?? 0.14)) * up
+      return [x, Math.max(0, t * sin) + 0.004, z + t * cos * 0.8, [x, 0, z]]
+    }, uvOf), mat))
+    food.scale.setScalar(fit); food.position.y = 0.055
+    const china = [[0, 0.03], [0.6, 0.03], [0.7, 0.05], [0.96, 0.13], [1, 0.135], [1, 0.12], [0.72, 0.02], [0.6, 0], [0, 0]].map(q => new THREE.Vector2(...q))
+    group.add(new THREE.Mesh(new THREE.LatheGeometry(china, 160), new THREE.MeshPhysicalMaterial({ color: '#f3eee4', roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2, side: THREE.DoubleSide })), food)
     return group
   }
   const sin = s.tilt, cos = Math.sqrt(1 - sin * sin), wall = (s.bottom - s.cy) / s.r - s.foot * sin
-  const tall = clamp(wall / cos, s.least ?? 0.1, 1.5), dip = s.dip ?? Math.min(0.16, tall * 0.4), lip = s.lip ?? 0.94, lift = s.lift ?? 0.12
+  const tall = s.flat ?? clamp(wall / cos, s.least ?? 0.1, 1.1), dip = s.dip ?? Math.min(0.16, tall * 0.4), lip = s.lip ?? 0.94, lift = s.lift ?? 0.12
   const uvOf = (x, y, z) => [s.cx + s.r * x * 0.99, 1 - (s.cy - s.r * (y * cos - z * sin * 0.99)) / s.high]
-  const bowl = wall > 0.12, food = s.food ?? (bowl ? 0.9 : 1), depth = r => -dip * (1 - ease(clamp((r - 0.84) / 0.16, 0, 1)))
+  const bowl = !s.flat && wall > 0.12, food = s.food ?? (bowl ? 0.9 : 1), depth = r => -dip * (1 - ease(clamp((r - 0.84) / 0.16, 0, 1)))
   // Food: a disc sunk below the rim. Each point then slides along the camera's line of sight by its real height
   add(sheet(180, 100, (u, v) => {
     const a = u * TAU, x = Math.cos(a) * lip * v * food, z = Math.sin(a) * lip * v * food, y = depth(v * food)
@@ -72,8 +92,8 @@ export async function loadDish(name) {
       return (at(a, b) * (1 - i) + at(a + 1, b) * i) * (1 - j) + (at(a, b + 1) * (1 - i) + at(a + 1, b + 1) * i) * j
     }
     const map = new THREE.Texture(skin); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8; map.needsUpdate = true
-    const dish = photoModel(s, map, heights); dish.scale.setScalar(3 * (s.size ?? 1)); dish.children.forEach(m => { m.castShadow = true })
-    return new THREE.Group().add(dish)
+    const dish = photoModel(s, map, heights); dish.scale.multiplyScalar(3 * (s.size ?? 1)); dish.traverse(m => { m.castShadow = m.isMesh; m.receiveShadow = !!m.material?.isMeshPhysicalMaterial })
+    const stand = new THREE.Group().add(dish); stand.userData.size = dish.scale.x / 3 * (0.4 + 0.6 * (s.kind === 'side' ? s.stand ?? 0.8 : s.foot)); return stand
   }).catch(e => { delete made[name]; throw e })
   return (await made[name]).clone()
 }

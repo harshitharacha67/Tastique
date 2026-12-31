@@ -91,7 +91,7 @@ export default function Home({ open }) {
     const next = async () => {
       const k = queue.shift(); if (k === undefined) return
       const dish = await loadDish(PICKS[k]).catch(() => null); if (gone) return; if (!dish) return next()
-      const shadow = contactShadow(3.7); dish.rotation.x = Math.PI / 2; dish.scale.setScalar(0.63); shadow.scale.setScalar(0.63)
+      const shadow = contactShadow(3.7); dish.rotation.x = Math.PI / 2; dish.scale.setScalar(0.63); shadow.scale.setScalar(0.63 * dish.userData.size)
       plates[k].add(shadow, dish); gsap.from(plates[k].position, { z: 1.2, duration: 0.8, ease: 'power3.out', onUpdate: () => { dirty = true } })
       timer = setTimeout(next, 80)
     }

@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import Aboutus from './Aboutus.jsx'
+import Credits from './Credits.jsx'
 import { api } from './api.js'
 import { useAuth } from './AuthContext.jsx'
 import AuthPage, { ConfirmEmail } from './AuthPage.jsx'
@@ -14,7 +15,6 @@ import Desserts from './Desserts.jsx'
 import DishPage from './DishPage.jsx'
 import Drinks from './Drinks.jsx'
 import Home from './home.jsx'
-import { Photos, usePhotos } from './images.js'
 import { all } from './menu.js'
 import MenuPage, { DishCard, Menu } from './MenuPage.jsx'
 import { toast, Toast } from './Modal.jsx'
@@ -29,7 +29,6 @@ import Veg from './Veg.jsx'
 gsap.registerPlugin(ScrollTrigger)
 
 export default function App() {
-  const photos = usePhotos()
   const [route, setRoute] = useState(location.hash.slice(1) || 'home')
   const [page, arg] = route.split('/')
   const [dish, setDish] = useState(null)
@@ -70,6 +69,7 @@ export default function App() {
     confirm: <ConfirmEmail />,
     staff: <Staff />,
     about: <Aboutus><Reviews name="Tastique" list={reviews} refresh={refresh} /></Aboutus>,
+    credits: <Credits />,
     favourites: <section className="page"><h2>Your favourites</h2><div className="grid">{all.filter(d => liked.includes(d.name)).map((d, i) => <div key={d.name}><DishCard d={d} i={i} /><button className="btn btn-primary" onClick={() => add(d)}>Reorder</button></div>)}</div>{!liked.length && <p>Tap the heart on any dish to save it here.</p>}</section>,
     checkout: <Cart key={user?.email} config={config} />,
     login: <AuthPage key="in" done={entered} />,
@@ -77,7 +77,7 @@ export default function App() {
   }
   const links = { home: 'Home', menu: 'Menu', veg: 'Veg', nonveg: 'Non-veg', desserts: 'Desserts', drinks: 'Drinks', favourites: 'Favourites', about: 'About us', contact: 'Contact us' }
 
-  return <Photos.Provider value={photos}><Menu.Provider value={{ open: setDish, ratings, favs: liked, toggleFav }}>
+  return <Menu.Provider value={{ open: setDish, ratings, favs: liked, toggleFav }}>
     <header className="site navbar navbar-expand-xl sticky-top">
       <a className="logo navbar-brand" href="#home">Tastique</a>
       <button className="btn btn-outline-dark rounded-pill order-xl-last ms-auto ms-xl-3" onClick={() => setBag(!bag)}>Cart ({cart.reduce((t, x) => t + x.qty, 0)})</button>
@@ -90,8 +90,8 @@ export default function App() {
     {user?.needsCode && page !== 'confirm' && <p className="notice">Please confirm your email. <a className="link" href="#confirm">Enter the code</a></p>}
     <main key={route}>{pages[page] || pages.home}</main>
     {bag && <CartPanel close={() => setBag(false)} />}
-    <footer className="foot"><b className="logo">Tastique</b><small>A table for everyone</small><nav><a href="#menu">Menu</a><a href="#track">Track order</a><a href="#about">About us</a><a href="#contact">Contact us</a></nav></footer>
+    <footer className="foot"><b className="logo">Tastique</b><small>A table for everyone</small><nav><a href="#menu">Menu</a><a href="#track">Track order</a><a href="#about">About us</a><a href="#contact">Contact us</a><a href="#credits">Photo credits</a></nav></footer>
     <Toast />
     {dish && <DishPage key={dish.name} d={dish} close={() => setDish(null)} add={d => { add(d); setDish(null) }}><Reviews name={dish.name} list={reviews} refresh={refresh} /></DishPage>}
-  </Menu.Provider></Photos.Provider>
+  </Menu.Provider>
 }
