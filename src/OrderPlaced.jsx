@@ -2,10 +2,11 @@ import { useEffect } from 'react'
 import celebrate from './celebrate.js'
 import { receipt } from './orders.js'
 import SimplePage from './SimplePage.jsx'
+import { rupees } from './menu.js'
 
 export default function OrderPlaced({ order: o, sent }) {
   useEffect(() => { scrollTo(0, 0); celebrate() }, [])
-  return <SimplePage title="Order placed"><p>Thank you, {o.contact.name}. Your order is <b>{o.id}</b>, total ₹{o.total}.</p>
+  return <SimplePage title="Order placed"><p>Thank you, {o.contact.name}. Your order is <b>{o.id}</b>, total {rupees(o.total)}.</p>
     {o.method === 'upi' && <p>We’ll check your UPI payment and then confirm the order.</p>}
     {sent.email === 'sent' && <p>We emailed the details to {o.contact.email}.</p>}
     {sent.sms === 'sent' && <p>We texted {o.contact.phone}.</p>}

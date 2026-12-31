@@ -33,9 +33,12 @@ Mojito (alcohol-free)|Mojito|Continental|Drinks|240|Lime and mint over crushed i
 Matcha Latte|Matcha|Japanese|Drinks|260|Stone-ground green tea with milk.|Matcha,Milk,Sugar,Water,Ice
 Horchata|Horchata|Mexican|Drinks|210|Cinnamon rice cooler.|Rice,Water,Cinnamon,Sugar,Vanilla
 Cappuccino|Cappuccino|Italian|Drinks|230|Espresso under deep milk foam.|Coffee bean,Espresso,Milk,Foam,Cocoa solids`
+// The prices above are multiplied by this. Change it to move the whole menu up or down
+const FINE_DINING = 5
+export const rupees = n => '₹' + Number(n).toLocaleString('en-IN')
 const parse = (text, veg) => text.trim().split('\n').map(l => {
   const [name, wiki, cuisine, course, price, desc, ing] = l.split('|')
-  return { name, wiki, cuisine, course, price: +price, desc, ing: ing.split(','), veg }
+  return { name, wiki, cuisine, course, price: +price * FINE_DINING, desc, ing: ing.split(','), veg }
 })
 // Name>Wikipedia title|course|flags (g vegan, f gluten-free, s seafood)|description|ingredients
 const extra = `
@@ -167,7 +170,7 @@ const more = (text, veg) => {
     const [title, c, flags, desc, ing] = l.split('|')
     const [name, wiki = name] = title.split('>')
     const [course, base] = courses[c]
-    return [tag({ name, wiki, cuisine, course, price: base + (name.length % 6) * 30, desc, ing: ing.split(','), veg }, flags)]
+    return [tag({ name, wiki, cuisine, course, price: (base + (name.length % 6) * 30) * FINE_DINING, desc, ing: ing.split(','), veg }, flags)]
   })
 }
 export const vegItems = [...parse(raw, true).map(d => tag(d)), ...more(extra, true)]

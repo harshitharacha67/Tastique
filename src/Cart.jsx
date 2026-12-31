@@ -14,6 +14,7 @@ import { methods, payOnline } from './payment.js'
 import { COUPONS } from './pricing.js'
 import SimplePage, { LoginFirst } from './SimplePage.jsx'
 import UpiPayment from './UpiPayment.jsx'
+import { rupees } from './menu.js'
 
 const empty = dispatch => { dispatch(clearCart()); toast('Cart cleared.') }
 
@@ -24,10 +25,10 @@ export function CartPanel({ close }) {
       <div className="offcanvas-header"><h3>Your cart</h3><button className="btn-close" aria-label="Close cart" onClick={() => close()} /></div>
       <div className="offcanvas-body d-flex flex-column gap-3">
         {cart.length > 0 && <ul className="list-group list-group-flush">{cart.map(x => <li className="list-group-item px-0" key={x.name}>
-          <div className="d-flex justify-content-between"><b>{x.name}</b><span>₹{x.price * x.qty}</span></div>
+          <div className="d-flex justify-content-between"><b>{x.name}</b><span>{rupees(x.price * x.qty)}</span></div>
           <div className="d-flex align-items-center gap-2 mt-2"><button className="btn btn-outline-dark btn-sm" aria-label={'One less ' + x.name} onClick={() => dispatch(decreaseQuantity(x.name))}>−</button>{x.qty}<button className="btn btn-outline-dark btn-sm" aria-label={'One more ' + x.name} onClick={() => dispatch(addToCart(x))}>+</button><button className="btn btn-link btn-sm ms-auto" onClick={() => dispatch(removeFromCart(x.name))}>Remove</button></div>
         </li>)}</ul>}
-        {cart.length ? <><b>Subtotal ₹{cart.reduce((t, x) => t + x.price * x.qty, 0)}</b><a className="btn btn-primary" href="#checkout" onClick={() => close()}>Check out</a><button className="btn btn-outline-dark" onClick={() => empty(dispatch)}>Clear cart</button></> : <p>Your cart is empty.</p>}
+        {cart.length ? <><b>Subtotal {rupees(cart.reduce((t, x) => t + x.price * x.qty, 0))}</b><a className="btn btn-primary" href="#checkout" onClick={() => close()}>Check out</a><button className="btn btn-outline-dark" onClick={() => empty(dispatch)}>Clear cart</button></> : <p>Your cart is empty.</p>}
       </div></aside>
 }
 
@@ -88,7 +89,7 @@ export default function Cart({ config }) {
     </div></div>
     <div className="col-lg-5"><div className="fields summary card card-body">
       <h3>Your order</h3><OfferTimer />
-      {cart.map(x => <p key={x.name}><span>{x.qty} × {x.name}</span><span>₹{x.price * x.qty}</span></p>)}
+      {cart.map(x => <p key={x.name}><span>{x.qty} × {x.name}</span><span>{rupees(x.price * x.qty)}</span></p>)}
       <label className="form-label">Coupon<input className="form-control" value={coupon} disabled={!!applied} onChange={e => setCoupon(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); apply(coupon) } }} /></label>
       {applied ? <button className="btn btn-outline-dark btn-sm" type="button" onClick={drop}>Remove {applied}</button> : <>
         <button className="btn btn-outline-dark btn-sm" type="button" onClick={() => apply(coupon)}>Apply coupon</button>

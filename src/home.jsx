@@ -1,9 +1,10 @@
-import { useContext, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { all } from './menu.js'
-import { Photos } from './images.js'
+import { all, rupees } from './menu.js'
+import { lightScene } from './dish3d.js'
+import { makeDish } from './dishes3d.js'
 import { DishCard } from './MenuPage.jsx'
 gsap.registerPlugin(ScrollTrigger)
 
@@ -26,19 +27,22 @@ export function photoTex(label, ink = '#a24c2e', size = label ? 512 : 1024) {
   return tex
 }
 
-// Discs drawn on a canvas, so their edges stay smooth on every screen
-function discTex(paint) {
-  const c = document.createElement('canvas'); c.width = c.height = 1024
-  const g = c.getContext('2d'); g.translate(512, 512); paint(g)
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8
-  return tex
+// Soft shade where a dish meets the table
+export function contactShadow(r) {
+  const c = document.createElement('canvas'); c.width = c.height = 256
+  const g = c.getContext('2d'), s = g.createRadialGradient(128, 128, 60, 128, 128, 128)
+  s.addColorStop(0, 'rgba(45,28,12,.55)'); s.addColorStop(0.5, 'rgba(45,28,12,.26)'); s.addColorStop(1, 'rgba(45,28,12,0)')
+  g.fillStyle = s; g.fillRect(0, 0, 256, 256)
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, toneMapped: false }))
+  m.renderOrder = 2; return m
 }
-const plateTex = () => discTex(g => [['#f4efe6', 508], ['#e6ddcc', 452]].forEach(([color, r]) => { g.fillStyle = color; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill() }))
-const shadowTex = () => discTex(g => {
-  const s = g.createRadialGradient(0, 0, 330, 0, 0, 510)
-  s.addColorStop(0, 'rgba(40,25,10,.32)'); s.addColorStop(0.45, 'rgba(40,25,10,.12)'); s.addColorStop(1, 'rgba(40,25,10,0)')
-  g.fillStyle = s; g.fillRect(-512, -512, 1024, 1024)
-})
+// The round table, plus a clear layer above it that catches shadows
+export function tableTop(r) {
+  const g = new THREE.Group(), disc = new THREE.CircleGeometry(r, 192)
+  const cloth = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: makeTable(), transparent: true, premultipliedAlpha: true, toneMapped: false }))
+  const shade = new THREE.Mesh(disc, new THREE.ShadowMaterial({ opacity: 0.22, color: '#2d1c0c', depthWrite: false })); shade.position.z = 0.01; shade.receiveShadow = true; shade.renderOrder = 1
+  g.add(cloth, shade); return g
+}
 
 // Linen tabletop with lettering round the edge
 export function makeTable() {
@@ -62,86 +66,90 @@ const PICKS = ['Margherita Pizza', 'Butter Chicken', 'Tonkotsu Ramen', 'Cheesebu
 const BG = ['#2a120b', '#3a1a0c', '#10161d', '#2b1a10', '#2a1d0b', '#0f1f1c', '#241410', '#2a1c10']
 
 export default function Home({ open }) {
-  const photos = useContext(Photos)
   const picks = PICKS.map(n => all.find(i => i.name === n))
-  const N = picks.length
-  const track = useRef(), stage = useRef(), canvas = useRef(), tex = useRef({}), loaded = useRef({})
+  const N = picks.length, track = useRef(), stage = useRef(), canvas = useRef(), spin = useRef()
   const [i, setI] = useState(0)
 
   useEffect(() => {
-    const el = stage.current, step = Math.PI * 2 / N, PHI = 2.0, RHO = 5.6, st = { f: 0 }
+    // The table has no first or last dish: f counts turns of one dish, up is clockwise and down is anticlockwise
+    const el = stage.current, step = Math.PI * 2 / N, PHI = 2.0, RHO = 5.6, TILT = -0.62
+    let scrolled = 0, turned = 0, f = 0
+    const target = () => scrolled + turned, wrap = k => ((k % N) + N) % N, show = () => setI(wrap(Math.round(target())))
+    const turnTo = t => { turned = t - scrolled; show() }
+    spin.current = by => turnTo(Math.round(target()) + by)
+
     const renderer = new THREE.WebGLRenderer({ canvas: canvas.current, alpha: true, antialias: true, powerPreference: 'high-performance' })
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100)
-    const table = new THREE.Group(), plates = []
-    scene.add(table)
-    table.add(new THREE.Mesh(new THREE.CircleGeometry(11, 192), new THREE.MeshBasicMaterial({ map: makeTable(), transparent: true, premultipliedAlpha: true })))
-    // Everything lies flat on the table, so layers are painted in order instead of by depth (equal depths flicker)
-    const flat = (r, map, layer) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false })); m.renderOrder = layer; return m }
-    const plateMap = plateTex(), shadowMap = shadowTex()
-    const round = (r, key, layer, size) => {
-      const t = photoTex(undefined, undefined, size); (tex.current[key] ||= []).push(t)
-      return flat(r, t, layer)
-    }
-    picks.forEach((d, k) => {
-      const a = PHI + k * step, ux = Math.cos(a), uy = Math.sin(a), g = new THREE.Group()
-      g.position.set(ux * RHO, uy * RHO, 0.02)
-      const shadow = flat(2.8, shadowMap, 1); shadow.position.x = 0.12; shadow.position.y = -0.18
-      g.add(shadow, flat(2, plateMap, 2), round(1.65, d.wiki, 3))
-      d.ing.slice(0, 3).forEach((ing, j) => {
-        const m = round(0.5, ing, 4, 256)
-        m.position.set(ux * 3.3 - uy * (j - 1) * 1.3, uy * 3.3 + ux * (j - 1) * 1.3, 0); g.add(m)
-      })
-      plates.push(g); table.add(g)
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 1, 60), table = new THREE.Group()
+    const sun = lightScene(renderer, scene, { area: 9.5, from: [-4, 10, 11] })
+    table.add(tableTop(11)); scene.add(table)
+    const plates = picks.map((d, k) => {
+      const a = PHI + k * step, g = new THREE.Group()
+      g.position.set(Math.cos(a) * RHO, Math.sin(a) * RHO, 0.02); g.rotation.z = k * step; table.add(g); return g
     })
-    let size = {}, mx = 0, my = 0
+    // Dishes are modelled one at a time, nearest first, so the page never freezes
+    let timer, dirty = true
+    const queue = picks.map((_, k) => k).sort((a, b) => Math.min(a, N - a) - Math.min(b, N - b))
+    const next = () => {
+      const k = queue.shift(); if (k === undefined) return
+      const dish = makeDish(PICKS[k]), shadow = contactShadow(3.7); dish.rotation.x = Math.PI / 2; dish.scale.setScalar(0.63); shadow.scale.setScalar(0.63)
+      plates[k].add(shadow, dish); gsap.from(plates[k].position, { z: 1.2, duration: 0.8, ease: 'power3.out', onUpdate: () => { dirty = true } })
+      timer = setTimeout(next, 80)
+    }
+    timer = setTimeout(next, 30)
+
+    let size = {}, mx = 0, my = 0, px = 0, py = 0, last = 0
+    const spot = new THREE.Vector3(), tilt = new THREE.Euler()
     const tick = t => {
       // Rest while out of view or behind an open dish
       if (el.parentElement.getBoundingClientRect().bottom <= 0 || document.querySelector('.story')) return
-      const w = el.clientWidth, h = el.clientHeight, wide = w > h
+      const w = el.clientWidth, h = el.clientHeight, wide = w > h, ease = 1 - Math.exp(-Math.min(0.1, t - last) * 5.5); last = t
       if (size.w !== w || size.h !== h) {
         size = { w, h }; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false)
-        cam.aspect = w / h; cam.updateProjectionMatrix()
+        cam.aspect = w / h; cam.updateProjectionMatrix(); dirty = true
       }
-      cam.position.z = wide ? 14 : 22
-      const F = wide ? [3.6, 0.2] : [0, -4.2]
-      table.position.set(F[0] - RHO * Math.cos(PHI), F[1] - RHO * Math.sin(PHI), 0)
-      table.rotation.set(my * 0.1, mx * 0.1, -st.f * step)
-      plates.forEach((g, k) => { const near = 1 - Math.min(1, Math.abs(st.f - k)); g.scale.setScalar(1 + near * 0.12); g.rotation.z = Math.sin(t + k) * 0.04 * near })
-      const k0 = Math.min(N - 2, Math.floor(st.f))
-      el.style.setProperty('--bg', gsap.utils.interpolate(BG[k0], BG[k0 + 1], st.f - k0))
+      const gap = target() - f
+      if (Math.abs(gap) > 0.0005 || Math.abs(mx - px) + Math.abs(my - py) > 0.0005) dirty = true
+      if (!dirty) return
+      dirty = false; f += gap * ease; px += (mx - px) * ease; py += (my - py) * ease
+      cam.position.z = wide ? 14 : 23
+      const F = wide ? [3.8, -0.2] : [0, -4]
+      tilt.set(TILT + py * 0.08, px * 0.1, 0)
+      spot.set(Math.cos(PHI) * RHO, Math.sin(PHI) * RHO, 0).applyEuler(tilt)
+      table.position.set(F[0] - spot.x, F[1] - spot.y, -spot.z); table.rotation.set(tilt.x, tilt.y, -f * step)
+      sun.target.position.set(F[0], F[1], 0); sun.position.set(F[0] - 4, F[1] + 10, 11)
+      plates.forEach((g, k) => { const away = Math.abs(wrap(f - k + N / 2) - N / 2); g.visible = away < 2.7; g.scale.setScalar(1 + Math.max(0, 1 - away) * 0.14) })
+      const k0 = Math.floor(f)
+      el.style.setProperty('--bg', gsap.utils.interpolate(BG[wrap(k0)], BG[wrap(k0 + 1)], f - k0))
       renderer.render(scene, cam)
     }
     const move = e => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5 }
+    // Drag or swipe the table either way; it settles on the nearest dish
+    const cv = canvas.current; let grab = null
+    const down = e => { if (e.button) return; grab = { x: e.clientX, from: target(), v: 0, at: e.clientX }; cv.setPointerCapture(e.pointerId) }
+    const drag = e => { if (!grab) return; grab.v = grab.v * 0.6 + (e.clientX - grab.at) * 0.4; grab.at = e.clientX; turnTo(grab.from + (e.clientX - grab.x) / Math.min(330, innerWidth * 0.6)) }
+    const drop = () => { if (!grab) return; const flick = Math.max(-0.4, Math.min(0.4, grab.v / 30)); grab = null; turnTo(Math.round(target() + flick)) }
+    const drags = { pointerdown: down, pointermove: drag, pointerup: drop, pointercancel: drop }
+    Object.entries(drags).forEach(([k, fn]) => cv.addEventListener(k, fn))
     gsap.ticker.add(tick); addEventListener('pointermove', move)
     const trig = ScrollTrigger.create({
       trigger: track.current, start: 'top top', end: 'bottom bottom',
-      onUpdate: s => { const to = s.progress * (N - 1); gsap.to(st, { f: to, duration: 0.9, ease: 'power3.out', overwrite: true }); setI(Math.round(to)) },
+      onUpdate: s => { scrolled = s.progress * (N - 1); show() },
     })
-    return () => { gsap.ticker.remove(tick); removeEventListener('pointermove', move); trig.kill(); renderer.dispose() }
+    return () => { clearTimeout(timer); gsap.ticker.remove(tick); removeEventListener('pointermove', move); Object.entries(drags).forEach(([k, fn]) => cv.removeEventListener(k, fn)); trig.kill(); renderer.dispose() }
   }, [])
 
-  useEffect(() => {
-    Object.entries(tex.current).forEach(([k, list]) => {
-      if (photos[k] && !loaded.current[k]) { loaded.current[k] = 1; list.forEach(t => t.userData.load(photos[k])) }
-    })
-  }, [photos])
-
-  const jump = k => {
-    const n = (k + N) % N, y = track.current.offsetTop + n / (N - 1) * (track.current.offsetHeight - innerHeight)
-    window.lenis ? window.lenis.scrollTo(y) : scrollTo(0, y)
-  }
   const d = picks[i], words = d.name.replace(/ \(.*\)/, '').split(' '), last = words.pop()
   return <>
     <section className="tt" ref={track} style={{ height: N * 100 + 'vh' }}>
       <div className="tstage" ref={stage}>
-        <canvas ref={canvas} />
+        <canvas ref={canvas} aria-label={`${d.name} on the table`} role="img" />
         <div className="tcopy" key={i}>
           <small>{`0${i + 1} / 0${N} — ${d.cuisine}`}</small>
           <h1>{words.join(' ')} <i>{last}</i></h1>
           <p>{d.desc}</p>
           <ul>{d.ing.slice(0, 4).map(x => <li key={x}>{x.replace(/ (as food|\(.*\))/, '')}</li>)}</ul>
-          <div className="bar"><b>₹{d.price}</b><button className="btn btn-primary" onClick={() => open(d)}>View the dish →</button></div>
-          <div className="bar"><button onClick={() => jump(i - 1)} aria-label="Previous dish">←</button><button onClick={() => jump(i + 1)} aria-label="Next dish">→</button></div>
+          <div className="bar"><b>{rupees(d.price)}</b><button className="btn btn-primary" onClick={() => open(d)}>View the dish →</button></div>
+          <div className="bar"><button onClick={() => spin.current(-1)} aria-label="Previous dish">←</button><button onClick={() => spin.current(1)} aria-label="Next dish">→</button><span>Drag the table to turn it</span></div>
         </div>
       </div>
     </section>

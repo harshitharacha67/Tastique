@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react'
-import { diets } from './menu.js'
+import { diets, rupees } from './menu.js'
 import { Photos } from './images.js'
 
 // What the dish cards need from App: open(dish), ratings, favs, toggleFav(name)
@@ -16,7 +16,7 @@ function Card({ d, i, open }) {
     onMouseLeave={e => e.currentTarget.style.transform = ''}>
     <div className="pic"><Photo title={d.wiki} /></div>
     <h3>{d.name}</h3><p>{d.desc}</p>
-    <footer><span><em className={d.veg ? 'dot' : 'dot red'} />{d.cuisine}</span><b>₹{d.price}</b></footer>
+    <footer><span><em className={d.veg ? 'dot' : 'dot red'} />{d.cuisine}</span><b>{rupees(d.price)}</b></footer>
   </button>
 }
 
@@ -29,7 +29,7 @@ export function DishCard(p) {
 
 export default function MenuPage({ title, items, courses }) {
   const [cuisine, setCuisine] = useState('All'), [course, setCourse] = useState('All'), [find, setFind] = useState(''), [diet, setDiet] = useState('All')
-  const [max, setMax] = useState(5000), [min, setMin] = useState(0), [sort, setSort] = useState('')
+  const [max, setMax] = useState(Infinity), [min, setMin] = useState(0), [sort, setSort] = useState('')
   const { ratings } = useContext(Menu)
   const sorters = { popular: (a, b) => (ratings[b.name]?.n || 0) - (ratings[a.name]?.n || 0), price: (a, b) => a.price - b.price, rating: (a, b) => (ratings[b.name]?.avg || 0) - (ratings[a.name]?.avg || 0) }
   const shown = items.filter(d => (diet === 'All' || diets[diet](d)) && (cuisine === 'All' || d.cuisine === cuisine) && (course === 'All' || d.course === course) && (d.name + ' ' + d.cuisine + ' Tastique').toLowerCase().includes(find.toLowerCase()) && d.price <= max && (ratings[d.name]?.avg || 0) >= min)
@@ -41,7 +41,7 @@ export default function MenuPage({ title, items, courses }) {
     {courses !== false && chips(['Drinks', 'Appetisers', 'Entrée', 'Dessert'], course, setCourse)}
     {chips(Object.keys(diets).filter(k => items.some(diets[k])), diet, setDiet)}
     {(diet === 'Vegan' || diet === 'Gluten-free') && <p>Recipes vary. Confirm with our staff before ordering if you have an allergy or strict diet.</p>}
-    <div className="chips"><select className="form-select" aria-label="Maximum price" onChange={e => setMax(+e.target.value)}><option value="5000">Any price</option><option value="300">Up to ₹300</option><option value="500">Up to ₹500</option></select>
+    <div className="chips"><select className="form-select" aria-label="Maximum price" onChange={e => setMax(+e.target.value)}><option value="Infinity">Any price</option>{[1500, 2500, 3500].map(n => <option key={n} value={n}>Up to {rupees(n)}</option>)}</select>
       <select className="form-select" aria-label="Minimum rating" onChange={e => setMin(+e.target.value)}><option value="0">Any rating</option><option value="3">3★ and up</option><option value="4">4★ and up</option></select>
       <select className="form-select" aria-label="Sort" onChange={e => setSort(e.target.value)}><option value="">Sort: featured</option><option value="popular">Popularity</option><option value="price">Price: low to high</option><option value="rating">Customer rating</option></select></div>
     <div className="grid">{shown.map((d, i) => <DishCard key={d.name} d={d} i={i} />)}</div>

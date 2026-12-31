@@ -90,7 +90,7 @@ export default function App() {
     {user?.needsCode && page !== 'confirm' && <p className="notice">Please confirm your email. <a className="link" href="#confirm">Enter the code</a></p>}
     <main key={route}>{pages[page] || pages.home}</main>
     {bag && <CartPanel close={() => setBag(false)} />}
-    <footer className="foot"><b className="logo">Tastique</b><nav><a href="#menu">Menu</a><a href="#track">Track order</a><a href="#about">About us</a><a href="#contact">Contact us</a></nav></footer>
+    <footer className="foot"><b className="logo">Tastique</b><small>A table for everyone</small><nav><a href="#menu">Menu</a><a href="#track">Track order</a><a href="#about">About us</a><a href="#contact">Contact us</a></nav></footer>
     <Toast />
     {dish && <DishPage key={dish.name} d={dish} close={() => setDish(null)} add={d => { add(d); setDish(null) }}><Reviews name={dish.name} list={reviews} refresh={refresh} /></DishPage>}
   </Menu.Provider></Photos.Provider>
