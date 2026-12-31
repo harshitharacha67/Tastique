@@ -55,7 +55,7 @@ async function sendCode(u) {
   return sendEmail(u._id, 'Your Tastique code: ' + value, `Hi ${u.name},\n\nYour code to confirm this email is ${value}. It works for 15 minutes.\n\nIf you did not sign up for Tastique, ignore this email.`)
 }
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok', database: dbReady }))
+app.get('/api/health', (req, res) => res.json({ status: 'ok', database: dbReady, version: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7), environment: process.env.VERCEL_ENV || 'local' }))
 app.get('/api/config', (req, res) => res.json({ upi: UPI_ID, online: !!(key && secret) }))
 app.post('/api/signup', route(async (req, res) => {
   const name = clean(req.body.name, 80), email = clean(req.body.email, 200).toLowerCase(), password = String(req.body.password || '')
