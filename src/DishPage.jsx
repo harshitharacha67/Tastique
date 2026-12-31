@@ -3,8 +3,7 @@ import * as THREE from 'three'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { lightScene } from './dish3d.js'
-import { has3d, makeDish } from './dishes3d.js'
+import { hasModel, lightScene, loadDish } from './photoModel.js'
 import { contactShadow, photoTex, tableTop } from './home.jsx'
 import { Photos } from './images.js'
 import { rupees } from './menu.js'
@@ -20,7 +19,8 @@ export default function DishPage({ d, close, add, children }) {
     const top = tableTop(8), shadow = contactShadow(3.7); shadow.position.z = 0.02; top.add(shadow); top.rotation.x = -PI / 2; table.add(top)
     lightScene(renderer, scene, { area: 6 })
     // Dishes without a 3D model yet show their photo on a plate
-    const model = has3d(d.name) && makeDish(d.name); if (model) { model.scale.setScalar(1.15); shadow.scale.setScalar(1.15) }
+    const model = hasModel(d.name) && new THREE.Group(); let gone = false
+    if (model) loadDish(d.name).then(m => { if (!gone) { model.add(m); model.scale.setScalar(1.15); shadow.scale.setScalar(1.15) } }).catch(() => {})
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(3, 2.5, 0.3, 160), new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.3 })); plate.position.y = 0.15
     const dishTex = photoTex(); if (photos[d.wiki]) dishTex.userData.load(photos[d.wiki])
     const food = new THREE.Mesh(new THREE.CircleGeometry(2.45, 160), new THREE.MeshBasicMaterial({ map: dishTex, transparent: true, toneMapped: false })); food.rotation.x = -PI / 2; food.position.y = 0.32
@@ -42,7 +42,7 @@ export default function DishPage({ d, close, add, children }) {
       cam.position.set(mx * 2, w < h ? 13 : 9, w < h ? 17 : 12); cam.lookAt(0, -0.6, 0)
       table.rotation.y = p * PI * 2
       const spread = cl(0, 1, (p - 0.08) / 0.2), land = cl(0, 1, (p - 0.72) / 0.22)
-      if (model) { model.position.y = 0.7 * spread * (1 - land); shadow.material.opacity = 1 - 0.45 * spread * (1 - land) }
+      if (model) { table.rotation.y = p * PI * 2; model.rotation.y = Math.sin(p * PI * 2) * 0.9 + mx * 0.5 - table.rotation.y; model.position.y = 0.7 * spread * (1 - land); shadow.material.opacity = 1 - 0.45 * spread * (1 - land) }
       food.position.y = 0.32 + 3.4 * spread * (1 - land); food.material.opacity = 1 - 0.8 * spread * (1 - land)
       // Ingredients circle the dish, then settle around it with the front left clear
       const tall = w < h, rx = tall ? 3.2 : 5.3, rz = tall ? 5 : 4.2, big = (tall ? 1.25 : 1.6) * spread + 0.01
@@ -57,7 +57,7 @@ export default function DishPage({ d, close, add, children }) {
     const esc = e => e.key === 'Escape' && close()
     addEventListener('keydown', esc)
     return () => {
-      gsap.ticker.remove(tick); tween.scrollTrigger.kill(); tween.kill(); lenis.destroy(); renderer.dispose()
+      gone = true; gsap.ticker.remove(tick); tween.scrollTrigger.kill(); tween.kill(); lenis.destroy(); renderer.dispose()
       removeEventListener('pointermove', move); removeEventListener('keydown', esc)
     }
   }, [d, photos])

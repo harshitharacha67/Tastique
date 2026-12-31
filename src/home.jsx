@@ -3,8 +3,7 @@ import * as THREE from 'three'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { all, rupees } from './menu.js'
-import { lightScene } from './dish3d.js'
-import { makeDish } from './dishes3d.js'
+import { lightScene, loadDish } from './photoModel.js'
 import { DishCard } from './MenuPage.jsx'
 gsap.registerPlugin(ScrollTrigger)
 
@@ -86,12 +85,13 @@ export default function Home({ open }) {
       const a = PHI + k * step, g = new THREE.Group()
       g.position.set(Math.cos(a) * RHO, Math.sin(a) * RHO, 0.02); g.rotation.z = k * step; table.add(g); return g
     })
-    // Dishes are modelled one at a time, nearest first, so the page never freezes
-    let timer, dirty = true
+    // Dishes are built one at a time, nearest first, so the page never freezes
+    let timer, gone = false, dirty = true
     const queue = picks.map((_, k) => k).sort((a, b) => Math.min(a, N - a) - Math.min(b, N - b))
-    const next = () => {
+    const next = async () => {
       const k = queue.shift(); if (k === undefined) return
-      const dish = makeDish(PICKS[k]), shadow = contactShadow(3.7); dish.rotation.x = Math.PI / 2; dish.scale.setScalar(0.63); shadow.scale.setScalar(0.63)
+      const dish = await loadDish(PICKS[k]).catch(() => null); if (gone) return; if (!dish) return next()
+      const shadow = contactShadow(3.7); dish.rotation.x = Math.PI / 2; dish.scale.setScalar(0.63); shadow.scale.setScalar(0.63)
       plates[k].add(shadow, dish); gsap.from(plates[k].position, { z: 1.2, duration: 0.8, ease: 'power3.out', onUpdate: () => { dirty = true } })
       timer = setTimeout(next, 80)
     }
@@ -135,7 +135,7 @@ export default function Home({ open }) {
       trigger: track.current, start: 'top top', end: 'bottom bottom',
       onUpdate: s => { scrolled = s.progress * (N - 1); show() },
     })
-    return () => { clearTimeout(timer); gsap.ticker.remove(tick); removeEventListener('pointermove', move); Object.entries(drags).forEach(([k, fn]) => cv.removeEventListener(k, fn)); trig.kill(); renderer.dispose() }
+    return () => { gone = true; clearTimeout(timer); gsap.ticker.remove(tick); removeEventListener('pointermove', move); Object.entries(drags).forEach(([k, fn]) => cv.removeEventListener(k, fn)); trig.kill(); renderer.dispose() }
   }, [])
 
   const d = picks[i], words = d.name.replace(/ \(.*\)/, '').split(' '), last = words.pop()
