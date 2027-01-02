@@ -49,7 +49,10 @@ export default function App() {
   const ratings = {}
   reviews.forEach(r => { const x = ratings[r.dish] ||= { n: 0, avg: 0 }; x.avg = (x.avg * x.n + r.stars) / ++x.n })
   const toggleFav = n => setLiked(f => f.includes(n) ? f.filter(x => x !== n) : [...f, n])
-  const add = d => { dispatch(addToCart(d)); setBag(true) }
+  const add = d => {
+    const full = cart.find(x => x.name === d.name)?.qty >= 20
+    dispatch(addToCart(d)); setBag(true); toast(full ? '20 is the most you can order of one dish.' : `${d.name} added to your cart.`)
+  }
   const logout = () => { leave(); toast('You are logged out.'); go('home') }
   const entered = u => { go(u.needsCode ? 'confirm' : cart.length ? 'checkout' : 'home') }
   useEffect(() => { const f = () => { setRoute(location.hash.slice(1) || 'home'); setNav(false); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
@@ -84,7 +87,7 @@ export default function App() {
       <button className="navbar-toggler" aria-label="Menu" aria-expanded={nav} aria-controls="site-nav" onClick={() => setNav(!nav)}><span className="navbar-toggler-icon" /></button>
       <div id="site-nav" className={'collapse navbar-collapse' + (nav ? ' show' : '')}>
         <nav className="navbar-nav mx-auto">{Object.entries(links).map(([k, v]) => <a key={k} href={'#' + k} className={'nav-link' + (page === k ? ' active' : '')} aria-current={page === k ? 'page' : undefined}>{v}</a>)}</nav>
-        <div className="navbar-nav align-items-xl-center">{user ? <><span className="navbar-text">{user.name} ({user.points} pts)</span><a className="nav-link" href="#orders">My orders</a><button className="nav-link text-start" onClick={logout}>Log out</button></> : <><a className="nav-link" href="#login">Log in</a><a className="nav-link" href="#signup">Sign up</a></>}</div>
+        <div className="navbar-nav align-items-xl-center">{user ? <><span className="navbar-text">{user.name.split(' ')[0]} ({user.points} pts)</span><a className="nav-link" href="#orders">My orders</a><button className="nav-link text-start" onClick={logout}>Log out</button></> : <><a className="nav-link" href="#login">Log in</a><a className="nav-link" href="#signup">Sign up</a></>}</div>
       </div>
     </header>
     {user?.needsCode && page !== 'confirm' && <p className="notice">Please confirm your email. <a className="link" href="#confirm">Enter the code</a></p>}

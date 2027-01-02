@@ -17,6 +17,9 @@ import UpiPayment from './UpiPayment.jsx'
 import { rupees } from './menu.js'
 
 const empty = dispatch => { dispatch(clearCart()); toast('Cart cleared.') }
+const more = (dispatch, x) => { if (x.qty >= 20) return toast('20 is the most you can order of one dish.'); dispatch(addToCart(x)); toast(`${x.name}: ${x.qty + 1} in your cart.`) }
+const less = (dispatch, x) => { dispatch(decreaseQuantity(x.name)); toast(x.qty > 1 ? `${x.name}: ${x.qty - 1} in your cart.` : `${x.name} removed from your cart.`) }
+const remove = (dispatch, x) => { dispatch(removeFromCart(x.name)); toast(`${x.name} removed from your cart.`) }
 
 // The panel that slides in from the right
 export function CartPanel({ close }) {
@@ -26,7 +29,7 @@ export function CartPanel({ close }) {
       <div className="offcanvas-body d-flex flex-column gap-3">
         {cart.length > 0 && <ul className="list-group list-group-flush">{cart.map(x => <li className="list-group-item px-0" key={x.name}>
           <div className="d-flex justify-content-between"><b>{x.name}</b><span>{rupees(x.price * x.qty)}</span></div>
-          <div className="d-flex align-items-center gap-2 mt-2"><button className="btn btn-outline-dark btn-sm" aria-label={'One less ' + x.name} onClick={() => dispatch(decreaseQuantity(x.name))}>−</button>{x.qty}<button className="btn btn-outline-dark btn-sm" aria-label={'One more ' + x.name} onClick={() => dispatch(addToCart(x))}>+</button><button className="btn btn-link btn-sm ms-auto" onClick={() => dispatch(removeFromCart(x.name))}>Remove</button></div>
+          <div className="d-flex align-items-center gap-2 mt-2"><button className="btn btn-outline-dark btn-sm" aria-label={'One less ' + x.name} onClick={() => less(dispatch, x)}>−</button>{x.qty}<button className="btn btn-outline-dark btn-sm" aria-label={'One more ' + x.name} onClick={() => more(dispatch, x)}>+</button><button className="btn btn-link btn-sm ms-auto" onClick={() => remove(dispatch, x)}>Remove</button></div>
         </li>)}</ul>}
         {cart.length ? <><b>Subtotal {rupees(cart.reduce((t, x) => t + x.price * x.qty, 0))}</b><a className="btn btn-primary" href="#checkout" onClick={() => close()}>Check out</a><button className="btn btn-outline-dark" onClick={() => empty(dispatch)}>Clear cart</button></> : <p>Your cart is empty.</p>}
       </div></aside>
@@ -55,7 +58,7 @@ export default function Cart({ config }) {
     setCoupon(code); setOffer('')
     if (await price(code)) { setApplied(code); setPopup(true) }
   }
-  const drop = () => { setApplied(''); setCoupon(''); setOffer(''); price('') }
+  const drop = () => { toast(`${applied} removed.`); setApplied(''); setCoupon(''); setOffer(''); price('') }
 
   const finish = r => { setDone(r); dispatch(clearCart()); refreshUser() }
   const place = async e => {
