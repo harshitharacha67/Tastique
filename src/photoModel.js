@@ -56,7 +56,7 @@ export function photoModel(s, map, heights) {
     return group
   }
   const sin = s.tilt, cos = Math.sqrt(1 - sin * sin), wall = (s.bottom - s.cy) / s.r - s.foot * sin
-  const tall = s.flat ?? clamp(wall / cos, s.least ?? 0.1, 1.1), dip = s.dip ?? Math.min(0.16, tall * 0.4), lip = s.lip ?? 0.94, lift = s.lift ?? 0.12
+  const tall = s.flat ?? clamp(wall / cos, s.least ?? 0.1, s.most ?? 1.1), dip = s.dip ?? Math.min(0.16, tall * 0.4), lip = s.lip ?? 0.94, lift = s.lift ?? 0.12
   const uvOf = (x, y, z) => [s.cx + s.r * x * 0.99, 1 - (s.cy - s.r * (y * cos - z * sin * 0.99)) / s.high]
   const bowl = !s.flat && wall > 0.12, food = s.food ?? (bowl ? 0.9 : 1), depth = r => -dip * (1 - ease(clamp((r - 0.84) / 0.16, 0, 1)))
   // Food: a disc sunk below the rim. Each point then slides along the camera's line of sight by its real height
